@@ -980,3 +980,244 @@ main.container > h1 {
 @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; scroll-behavior: auto !important; }
 }
+
+
+/* =========================================================
+   GLASS EFFECT (стекло)
+   Цветные «светящиеся шары» лежат за блоками, а блоки —
+   полупрозрачные с размытием фона, бликом и светлой кромкой.
+========================================================= */
+
+:root {
+    --glass-fill: linear-gradient(145deg,
+        rgba(255, 255, 255, 0.13) 0%,
+        rgba(255, 255, 255, 0.04) 38%,
+        rgba(255, 255, 255, 0.06) 100%);
+    --glass-edge: rgba(255, 255, 255, 0.16);
+    --glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.32),
+                   inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+                   inset 1px 0 0 rgba(255, 255, 255, 0.08);
+    --glass-blur: blur(22px) saturate(170%);
+}
+
+/* ---------- световые шары за стеклом ---------- */
+.hero::before {
+    left: -8%; top: 0; width: 52%; height: 100%;
+    background: radial-gradient(closest-side, rgba(139, 92, 246, 0.55), transparent);
+    filter: blur(30px);
+}
+
+.hero::after {
+    content: "";
+    position: absolute;
+    right: -6%;
+    top: 4%;
+    width: 46%;
+    height: 90%;
+    z-index: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(closest-side at 35% 40%, rgba(244, 114, 182, 0.42), transparent),
+        radial-gradient(closest-side at 70% 70%, rgba(91, 141, 239, 0.42), transparent);
+    filter: blur(40px);
+}
+
+.places-section::before,
+.places-section::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: 50%;
+    filter: blur(70px);
+}
+.places-section::before {
+    left: -6%; top: 14%;
+    width: 420px; height: 420px;
+    background: rgba(139, 92, 246, 0.5);
+}
+.places-section::after {
+    right: -4%; top: 52%;
+    width: 380px; height: 380px;
+    background: rgba(244, 114, 182, 0.32);
+}
+
+.about-banner::before,
+.about-banner::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    pointer-events: none;
+    border-radius: 50%;
+    filter: blur(55px);
+}
+.about-banner::before {
+    right: 4%; top: -30%;
+    width: 340px; height: 340px;
+    background: rgba(139, 92, 246, 0.7);
+}
+.about-banner::after {
+    right: 18%; bottom: -35%;
+    width: 280px; height: 280px;
+    background: rgba(244, 114, 182, 0.45);
+}
+.about-banner > * { position: relative; z-index: 1; }
+
+/* ---------- шапка ---------- */
+.header {
+    background: linear-gradient(to bottom, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03));
+    border-bottom: 1px solid var(--glass-edge);
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.04), 0 10px 40px -20px rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(26px) saturate(180%);
+    -webkit-backdrop-filter: blur(26px) saturate(180%);
+}
+
+/* ---------- карточки мест ---------- */
+.card {
+    border: 1px solid var(--glass-edge);
+    background: var(--glass-fill);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-shine), 0 24px 50px -24px rgba(0, 0, 0, 0.7);
+}
+
+.card:hover {
+    border-color: rgba(196, 181, 253, 0.6);
+    background: linear-gradient(145deg,
+        rgba(255, 255, 255, 0.18) 0%,
+        rgba(255, 255, 255, 0.06) 40%,
+        rgba(139, 92, 246, 0.14) 100%);
+    box-shadow: var(--glass-shine), 0 24px 70px -20px rgba(139, 92, 246, 0.65);
+}
+
+.card-image-wrapper { background: transparent; margin: 10px 10px 0; border-radius: 16px; }
+.card-image-wrapper::after { display: none; }
+.card-content { padding-top: 16px; }
+
+/* ---------- плашки, чипы, подписи ---------- */
+.subtitle,
+.places-count,
+.card-number,
+.detail-time {
+    border-color: var(--glass-edge);
+    background: var(--glass-fill);
+    box-shadow: var(--glass-shine);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+}
+
+.category {
+    border-color: rgba(196, 181, 253, 0.4);
+    background: linear-gradient(145deg, rgba(196, 181, 253, 0.28), rgba(139, 92, 246, 0.1));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+/* ---------- кнопки ---------- */
+button,
+.btn,
+.back-btn {
+    border-color: var(--glass-edge);
+    background: var(--glass-fill);
+    box-shadow: var(--glass-shine);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+}
+
+button:hover,
+.back-btn:hover,
+.btn-ghost:hover {
+    border-color: rgba(196, 181, 253, 0.6);
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.07));
+}
+
+/* Главная кнопка — глянцевая «стеклянная» лаванда */
+.button,
+.add-place-btn,
+.pill,
+button[type="submit"]:not(.logout-btn) {
+    background: linear-gradient(180deg, #ffffff 0%, #e4e1ff 55%, #cfc9ff 100%);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.95),
+        inset 0 -2px 6px rgba(139, 92, 246, 0.25),
+        0 0 30px rgba(167, 139, 250, 0.45);
+}
+
+/* ---------- 3D-сцена: стеклянная рамка и блик поверх ---------- */
+.hero .scene3d {
+    border-color: rgba(255, 255, 255, 0.22);
+    background: #0d0f12;
+    box-shadow:
+        0 0 0 6px rgba(255, 255, 255, 0.04),
+        0 0 100px -10px rgba(139, 92, 246, 0.6),
+        0 0 60px -10px rgba(244, 114, 182, 0.3);
+}
+
+.hero .scene3d::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;      /* клики проходят к модели */
+    border-radius: inherit;
+    background:
+        linear-gradient(125deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 28%, transparent 45%),
+        linear-gradient(to bottom, rgba(139, 92, 246, 0.10), transparent 30%);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.4),
+        inset 0 0 40px rgba(167, 139, 250, 0.12);
+}
+
+/* ---------- форма, баннер, пустое состояние ---------- */
+.place-form,
+.empty-state {
+    border: 1px solid var(--glass-edge);
+    background: var(--glass-fill);
+    box-shadow: var(--glass-shine), 0 30px 70px -30px rgba(139, 92, 246, 0.5);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+}
+
+input,
+textarea,
+select {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.about-banner {
+    border: 1px solid var(--glass-edge);
+    background:
+        linear-gradient(145deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.03));
+    box-shadow: var(--glass-shine), 0 30px 80px -30px rgba(139, 92, 246, 0.6);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+}
+
+.banner-flower {
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background:
+        linear-gradient(145deg, rgba(255, 255, 255, 0.35), rgba(139, 92, 246, 0.18) 45%, rgba(255, 255, 255, 0.08));
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.6),
+        inset 0 -10px 30px rgba(139, 92, 246, 0.25),
+        0 20px 60px rgba(139, 92, 246, 0.5);
+    backdrop-filter: blur(18px) saturate(170%);
+    -webkit-backdrop-filter: blur(18px) saturate(170%);
+}
+
+.footer {
+    background: linear-gradient(to top, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015));
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+}
+
+.detail-image {
+    border-color: var(--glass-edge);
+    box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.04), 0 30px 90px -30px rgba(139, 92, 246, 0.6);
+}
+
+@media (max-width: 768px) {
+    .places-section::before, .places-section::after { width: 240px; height: 240px; }
+    .card-image-wrapper { margin: 8px 8px 0; }
+}
