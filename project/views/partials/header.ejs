@@ -1,19 +1,37 @@
-
 <header class="header">
-    <a href="/" class="logo">ASTANA GUIDE</a>
 
-    <nav>
+    <!-- Лого (слева) -->
+    <a href="/" class="logo">
+        <span class="logo-mark">A</span>
+        <span>Astana Guide</span>
+    </a>
+
+    <!-- Главная / О нас (по центру) -->
+    <nav class="nav-main">
         <a href="/">Главная</a>
-        <a href="/about">О проекте</a>
+        <a href="/about">О нас</a>
+    </nav>
 
+    <!-- Админ (справа) -->
+    <div class="header-actions">
         <% if (typeof isAdmin !== "undefined" && isAdmin) { %>
-            <a href="/add">Добавить место</a>
+            <a href="/add" class="pill">Добавить место</a>
 
             <form action="/logout" method="POST" class="logout-form">
                 <button type="submit" class="logout-btn">Выйти</button>
             </form>
         <% } else { %>
-            <a href="/login">Вход администратора</a>
+            <a href="/login" class="pill">Админ</a>
         <% } %>
-    </nav>
+    </div>
+
 </header>
+
+<script>
+    // Подсвечиваем текущую страницу в меню
+    document.querySelectorAll(".nav-main a").forEach(function (a) {
+        if (a.getAttribute("href") === location.pathname) {
+            a.setAttribute("aria-current", "page");
+        }
+    });
+</script>
