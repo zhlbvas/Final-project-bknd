@@ -1221,3 +1221,19 @@ select {
     .places-section::before, .places-section::after { width: 240px; height: 240px; }
     .card-image-wrapper { margin: 8px 8px 0; }
 }
+
+
+/* =========================================================
+   ПРОЗРАЧНЫЙ ФОН 3D-МОДЕЛИ
+   (в scene.js: alpha: true, scene.background убран)
+========================================================= */
+.hero .scene3d {
+    background: var(--glass-fill);
+    border: 1px solid var(--glass-edge);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+}
+
+.scene3d-load {
+    background: transparent;
+}

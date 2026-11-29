@@ -39,7 +39,8 @@ function start(box) {
   const textEl = box.querySelector('.scene3d-text');
   const setText = (s) => { if (textEl) textEl.textContent = s; };
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setClearColor(0x000000, 0);          // прозрачный фон
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace    = THREE.SRGBColorSpace;
   renderer.toneMapping         = THREE.AgXToneMapping;
@@ -50,7 +51,7 @@ function start(box) {
   }
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(CONFIG.worldColor);
+  // scene.background = new THREE.Color(CONFIG.worldColor);   // убрано: фон прозрачный
   const pmrem = new THREE.PMREMGenerator(renderer);
 
   // В scene.glb камеры нет, поэтому камеру ведём сами (вертикальный угол 40°, как в Blender)
@@ -192,6 +193,16 @@ function start(box) {
         sun.shadow.camera.updateProjectionMatrix();
       }
       scene.add(sun, sun.target);
+
+      // невидимый пол: показывает только тень от тарелки на прозрачном фоне
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(40, 40),
+        new THREE.ShadowMaterial({ opacity: 0.35 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.set(c0.x, 0.001, c0.z);
+      ground.receiveShadow = true;
+      scene.add(ground);
 
       if (CONFIG.shadows) {
         gltf.scene.traverse((o) => {
