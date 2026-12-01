@@ -18,18 +18,12 @@ const CONFIG = {
   textDone:    'Астана · нажмите, чтобы повторить'
 };
 
-const box = document.getElementById('scene3d');   // блок на странице
-
-window.__scene3d = { module: true, box: !!box };
-
-if (box) { window.__scene3d.started = true; start(box); }
-else console.error('Не найден блок с id="scene3d" — проверьте разметку в index.ejs');
-
 
 // ---------- вспомогательные функции (те же, что в Blender-скрипте)
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const eo  = (t) => 1 - Math.pow(1 - t, 3);
 const eio = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
 
 function start(box) {
   const canvas = box.querySelector('canvas');
@@ -38,6 +32,15 @@ function start(box) {
   const errEl  = box.querySelector('.scene3d-err');
   const textEl = box.querySelector('.scene3d-text');
   const setText = (s) => { if (textEl) textEl.textContent = s; };
+
+  function showError(message, e) {
+    console.error(message, e);
+    if (loadEl) loadEl.classList.add('hidden');
+    if (errEl) {
+      errEl.style.display = 'block';
+      errEl.textContent = message + (e && e.message ? ' (' + e.message + ')' : '');
+    }
+  }
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setClearColor(0x000000, 0);          // прозрачный фон
@@ -51,7 +54,6 @@ function start(box) {
   }
 
   const scene = new THREE.Scene();
-  // scene.background = new THREE.Color(CONFIG.worldColor);   // убрано: фон прозрачный
   const pmrem = new THREE.PMREMGenerator(renderer);
 
   // В scene.glb камеры нет, поэтому камеру ведём сами (вертикальный угол 40°, как в Blender)
@@ -151,86 +153,96 @@ function start(box) {
     else if (state === 'done') reset();
   });
 
+  // ---------- обработка загруженной модели
+  function onModelLoaded(gltf) {
+    scene.add(gltf.scene);
+
+    const byName = (n) => gltf.scene.getObjectByName(n);
+    spin = byName('AST_Spin'); idle = byName('AST_Idle'); camTarget = byName('AST_CamTarget');
+    dot = byName('AST_Dot'); mapMesh = byName('AST_Map');
+    rings = [byName('AST_Ring0'), byName('AST_Ring1')];
+    if (!spin || !idle || !camTarget) throw new Error('В сцене нет AST_Spin / AST_Idle / AST_CamTarget');
+    if (!mapMesh) throw new Error('В сцене нет AST_Map');
+
+    // карта: берём картинку из экспорта и вешаем анимируемую маску
+    makeMask();
+    const oldMap = mapMesh.material;
+    mapMesh.material = new THREE.MeshBasicMaterial({
+      map: oldMap.emissiveMap || oldMap.map, alphaMap: maskTex,
+      transparent: true, side: THREE.DoubleSide, toneMapped: false
+    });
+
+    // красная точка и кольца: яркий красный, без тонмаппинга; кольца плавно гаснут
+    const red = () => new THREE.MeshBasicMaterial({ color: 0xe5322d, transparent: true,
+      side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
+    if (dot) dot.material = red();
+    rings.forEach((r) => { if (r) r.material = red(); });
+
+    // подписи на карте: тёмные, без освещения
+    gltf.scene.traverse((o) => {
+      if (o.isMesh && o.name.startsWith('AST_T_'))
+        o.material = new THREE.MeshBasicMaterial({ color: 0x262421, toneMapped: false, side: THREE.DoubleSide });
+    });
+
+    // центр сцены (раньше переменная c0 не была объявлена — отсюда была ошибка)
+    const c0 = new THREE.Vector3();
+    camTarget.getWorldPosition(c0);
+
+    // невидимый пол: показывает только тень от тарелки на прозрачном фоне
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(40, 40),
+      new THREE.ShadowMaterial({ opacity: 0.35 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.set(c0.x, 0.001, c0.z);
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    if (CONFIG.shadows) {
+      gltf.scene.traverse((o) => {
+        if (!o.isMesh) return;
+        const noShadow = o === dot || o === mapMesh || rings.includes(o) || o.name.startsWith('AST_T_');
+        o.castShadow = !noShadow; o.receiveShadow = !noShadow;
+      });
+    }
+
+    // анимации: все клипы ставим на паузу в начальной позе, играем после клика
+    mixer = new THREE.AnimationMixer(gltf.scene);
+    for (const clip of gltf.animations || []) {
+      const a = mixer.clipAction(clip);
+      a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true;
+      a.play(); a.paused = true; actions.push(a);
+      duration = Math.max(duration, clip.duration);
+    }
+    ref = actions[0] || null;
+    mixer.update(0);
+
+    if (CONFIG.environment)
+      scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.6;
+
+    resize();
+    updateCamera(0);
+    setText(CONFIG.textIdle);
+    loaded = true;
+    box.classList.add('is-ready');
+    if (loadEl) loadEl.classList.add('hidden');
+  }
+
   new GLTFLoader().load(
     CONFIG.model,
     (gltf) => {
-      scene.add(gltf.scene);
-
-      const byName = (n) => gltf.scene.getObjectByName(n);
-      spin = byName('AST_Spin'); idle = byName('AST_Idle'); camTarget = byName('AST_CamTarget');
-      dot = byName('AST_Dot'); mapMesh = byName('AST_Map');
-      rings = [byName('AST_Ring0'), byName('AST_Ring1')];
-      if (!spin || !idle || !camTarget) throw new Error('В сцене нет AST_Spin / AST_Idle / AST_CamTarget');
-
-      // карта: берём картинку из экспорта и вешаем анимируемую маску
-      makeMask();
-      const oldMap = mapMesh.material;
-      mapMesh.material = new THREE.MeshBasicMaterial({
-        map: oldMap.emissiveMap || oldMap.map, alphaMap: maskTex,
-        transparent: true, side: THREE.DoubleSide, toneMapped: false
-      });
-      // красная точка и кольца: яркий красный, без тонмаппинга; кольца плавно гаснут
-      const red = () => new THREE.MeshBasicMaterial({ color: 0xe5322d, transparent: true,
-        side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
-      if (dot) dot.material = red();
-      rings.forEach((r) => { if (r) r.material = red(); });
-      // подписи на карте: тёмные, без освещения
-      gltf.scene.traverse((o) => {
-        if (o.isMesh && o.name.startsWith('AST_T_'))
-          o.material = new THREE.MeshBasicMaterial({ color: 0x262421, toneMapped: false, side: THREE.DoubleSide });
-      });
-
-      
-
-      // невидимый пол: показывает только тень от тарелки на прозрачном фоне
-      const ground = new THREE.Mesh(
-        new THREE.PlaneGeometry(40, 40),
-        new THREE.ShadowMaterial({ opacity: 0.35 })
-      );
-      ground.rotation.x = -Math.PI / 2;
-      ground.position.set(c0.x, 0.001, c0.z);
-      ground.receiveShadow = true;
-      scene.add(ground);
-
-      if (CONFIG.shadows) {
-        gltf.scene.traverse((o) => {
-          if (!o.isMesh) return;
-          const noShadow = o === dot || o === mapMesh || rings.includes(o) || o.name.startsWith('AST_T_');
-          o.castShadow = !noShadow; o.receiveShadow = !noShadow;
-        });
+      // ошибки внутри обработки модели показываем как есть, а не как "файл не найден"
+      try {
+        onModelLoaded(gltf);
+      } catch (e) {
+        showError('Ошибка при построении сцены', e);
       }
-
-      // анимации: все клипы ставим на паузу в начальной позе, играем после клика
-      mixer = new THREE.AnimationMixer(gltf.scene);
-      for (const clip of gltf.animations || []) {
-        const a = mixer.clipAction(clip);
-        a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true;
-        a.play(); a.paused = true; actions.push(a);
-        duration = Math.max(duration, clip.duration);
-      }
-      ref = actions[0] || null;
-      mixer.update(0);
-
-      if (CONFIG.environment)
-        scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-      scene.environmentIntensity = 0.6;
-
-      resize();
-      updateCamera(0);
-      setText(CONFIG.textIdle);
-      loaded = true;
-      box.classList.add('is-ready');
-      if (loadEl) loadEl.classList.add('hidden');
     },
     (e) => { if (e.total && barEl) barEl.style.width = (e.loaded / e.total * 100).toFixed(0) + '%'; },
     (e) => {
-      if (loadEl) loadEl.classList.add('hidden');
-      if (errEl) {
-        errEl.style.display = 'block';
-        errEl.textContent = 'Сцена не загрузилась. Проверьте, что файл лежит в public' +
-                            CONFIG.model + ' и что в server.js включена раздача папки public.';
-      }
-      console.error('Сцена не загрузилась:', e);
+      showError('Сцена не загрузилась. Проверьте, что файл лежит в public' +
+                CONFIG.model + ' и что в server.js включена раздача папки public.', e);
     }
   );
 
@@ -277,3 +289,12 @@ function start(box) {
     renderer.render(scene, camera);
   });
 }
+
+
+// ---------- запуск (в конце файла, чтобы все функции и константы уже были объявлены)
+const box = document.getElementById('scene3d');   // блок на странице
+
+window.__scene3d = { module: true, box: !!box };
+
+if (box) { window.__scene3d.started = true; start(box); }
+else console.error('Не найден блок с id="scene3d" — проверьте разметку в index.ejs');
