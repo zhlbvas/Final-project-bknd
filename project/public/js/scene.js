@@ -5,7 +5,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const CONFIG = {
   model:       '/models/scene.glb',   // файл лежит в public/models/scene.glb
-  exposure:    1.0,
+  exposure:    1.15,                  // общая яркость (было 1.0)
+  envIntensity: 1.0,                  // сила окружающего света (было 0.6)
   worldColor:  0x0d0f12,
   shadows:     true,
   environment: true,
@@ -19,10 +20,54 @@ const CONFIG = {
 };
 
 
+// ---------- ЦВЕТА (меняйте здесь) ----------
+const COLORS = {
+  // бауырсаки: базовый тон и три оттенка пятен (светлый, средний, тёмный)
+  baursakBase:  '#d9741a',
+  baursakTones: ['255,190,90', '240,150,50', '190,90,15'],
+  baursakRoughness: 0.45,
+
+  // тарелка
+  plate:          0xe4def8,
+  plateRoughness: 0.3,
+
+  // здания: имя группы в Blender -> цвет
+  buildings: {
+    AST_baiterek: { color: 0xf3e2c1, roughness: 0.5  },   // кремовый
+    AST_palace:   { color: 0x3d7dff, roughness: 0.4  },   // голубой
+    AST_shatyr:   { color: 0x63bcff, roughness: 0.35 }    // светло-голубой
+  }
+};
+
+
 // ---------- вспомогательные функции (те же, что в Blender-скрипте)
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const eo  = (t) => 1 - Math.pow(1 - t, 3);
 const eio = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+
+// ---------- текстура бауырсака: пятна от тёмно-оранжевого к золотистому
+function makeBaursakTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = COLORS.baursakBase;
+  g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 260; i++) {
+    const x = Math.random() * 512, y = Math.random() * 512;
+    const r = 15 + Math.random() * 55;
+    const tone = COLORS.baursakTones[i % COLORS.baursakTones.length];
+    const grad = g.createRadialGradient(x, y, 0, x, y, r);
+    grad.addColorStop(0, `rgba(${tone},0.35)`);
+    grad.addColorStop(1, `rgba(${tone},0)`);
+    g.fillStyle = grad;
+    g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
 
 
 function start(box) {
@@ -46,7 +91,7 @@ function start(box) {
   renderer.setClearColor(0x000000, 0);          // прозрачный фон
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace    = THREE.SRGBColorSpace;
-  renderer.toneMapping         = THREE.AgXToneMapping;
+  renderer.toneMapping         = THREE.NeutralToneMapping;   // сохраняет насыщенность (AgX её гасил)
   renderer.toneMappingExposure = CONFIG.exposure;
   if (CONFIG.shadows) {
     renderer.shadowMap.enabled = true;
@@ -184,7 +229,36 @@ function start(box) {
         o.material = new THREE.MeshBasicMaterial({ color: 0x262421, toneMapped: false, side: THREE.DoubleSide });
     });
 
-    // центр сцены (раньше переменная c0 не была объявлена — отсюда была ошибка)
+    // ---------- СВОИ МАТЕРИАЛЫ: бауырсаки, тарелка, здания ----------
+    const baursakMat = new THREE.MeshStandardMaterial({
+      map: makeBaursakTexture(), roughness: COLORS.baursakRoughness, metalness: 0
+    });
+    const plateMat = new THREE.MeshStandardMaterial({
+      color: COLORS.plate, roughness: COLORS.plateRoughness, metalness: 0.05
+    });
+
+    // имя ближайшей родительской группы из списка зданий (или null)
+    const buildingKey = (o) => {
+      for (let p = o; p; p = p.parent)
+        if (COLORS.buildings[p.name]) return p.name;
+      return null;
+    };
+
+    gltf.scene.traverse((o) => {
+      if (!o.isMesh) return;
+      if (o.name.startsWith('AST_T_') || o === dot || o === mapMesh || rings.includes(o)) return;
+
+      if (o.name.startsWith('baursak')) {
+        o.material = baursakMat;
+      } else if (o.name === 'plate') {
+        o.material = plateMat;
+      } else {
+        const key = buildingKey(o);
+        if (key) o.material = new THREE.MeshStandardMaterial({ ...COLORS.buildings[key], metalness: 0 });
+      }
+    });
+
+    // центр сцены
     const c0 = new THREE.Vector3();
     camTarget.getWorldPosition(c0);
 
@@ -217,9 +291,20 @@ function start(box) {
     ref = actions[0] || null;
     mixer.update(0);
 
+    // свет: окружение + тёплый направленный источник (блики и тень)
     if (CONFIG.environment)
       scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.6;
+    scene.environmentIntensity = CONFIG.envIntensity;
+
+    const sun = new THREE.DirectionalLight(0xfff1dc, 2.2);
+    sun.position.set(c0.x + 4, c0.y + 8, c0.z - 3);
+    sun.target.position.copy(c0);
+    sun.castShadow = CONFIG.shadows;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = sun.shadow.camera.bottom = -6;
+    sun.shadow.camera.right = sun.shadow.camera.top = 6;
+    sun.shadow.bias = -0.0005;
+    scene.add(sun, sun.target);
 
     resize();
     updateCamera(0);
