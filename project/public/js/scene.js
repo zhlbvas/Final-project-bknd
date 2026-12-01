@@ -180,19 +180,7 @@ function start(box) {
           o.material = new THREE.MeshBasicMaterial({ color: 0x262421, toneMapped: false, side: THREE.DoubleSide });
       });
 
-      // свет (в glb источников нет)
-      const c0 = new THREE.Vector3(); camTarget.getWorldPosition(c0); c0.y = 0;
-      const sun = new THREE.DirectionalLight(0xffffff, 2.4);
-      sun.position.set(c0.x + 3, 8, c0.z - 4);
-      sun.target.position.copy(c0);
-      if (CONFIG.shadows) {
-        sun.castShadow = true;
-        sun.shadow.mapSize.set(2048, 2048);
-        sun.shadow.bias = -0.0008;
-        Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 0.5, far: 30 });
-        sun.shadow.camera.updateProjectionMatrix();
-      }
-      scene.add(sun, sun.target);
+      
 
       // невидимый пол: показывает только тень от тарелки на прозрачном фоне
       const ground = new THREE.Mesh(
