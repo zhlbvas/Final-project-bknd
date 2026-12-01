@@ -32,10 +32,11 @@ const COLORS = {
   plateRoughness: 0.3,
 
   // здания: имя группы в Blender -> цвет
+  // emissive + emissiveIntensity — лёгкое неоновое свечение под стиль сайта
   buildings: {
-    AST_baiterek: { color: 0xf3e2c1, roughness: 0.5  },   // кремовый
-    AST_palace:   { color: 0x3d7dff, roughness: 0.4  },   // голубой
-    AST_shatyr:   { color: 0x63bcff, roughness: 0.35 }    // светло-голубой
+    AST_baiterek: { color: 0xff6fb5, roughness: 0.35, emissive: 0xff3d9a, emissiveIntensity: 0.18 },  // розово-малиновый
+    AST_shatyr:   { color: 0xc3adff, roughness: 0.3,  emissive: 0x9b7bff, emissiveIntensity: 0.15 },  // лавандовый
+    AST_palace:   { color: 0x4a6bff, roughness: 0.3,  emissive: 0x2f4cff, emissiveIntensity: 0.2  }   // индиго-синий
   }
 };
 
