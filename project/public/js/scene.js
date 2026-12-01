@@ -5,7 +5,16 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const CONFIG = {
   model:       '/models/scene.glb',   // файл лежит в public/models/scene.glb
-  exposure:    1.0,
+  exposure:    1.05,
+  envIntensity: 0.9,    // сила окружения (отражения, блики)
+  idleTilt:    26,      // наклон камеры над тарелкой в ожидании, градусы (как на рендере в Blender)
+
+  // --- материалы (как в Blender: глянцевые оранжевые бауырсаки и сиреневая тарелка)
+  bauyrsakColor:  0xe07a1f,
+  bauyrsakRough:  0.38,
+  plateColor:     0xb7b0f2,
+  plateRough:     0.22,
+  debugMaterials: false,   // true — выведет в консоль имена мешей и их цвета (для настройки)
   worldColor:  0x0d0f12,
   shadows:     true,
   environment: true,
@@ -46,7 +55,7 @@ function start(box) {
   renderer.setClearColor(0x000000, 0);          // прозрачный фон
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace    = THREE.SRGBColorSpace;
-  renderer.toneMapping         = THREE.AgXToneMapping;
+  renderer.toneMapping         = THREE.NeutralToneMapping;   // AgX обесцвечивал картинку
   renderer.toneMappingExposure = CONFIG.exposure;
   if (CONFIG.shadows) {
     renderer.shadowMap.enabled = true;
@@ -115,7 +124,7 @@ function start(box) {
     const dIdle = Math.max(7.6, 6.2 / (.728 * asp));
     const dMap  = Math.max(8.4, 9.8 / (.728 * asp));
     const d  = dIdle + (dMap - dIdle) * u;
-    const el = THREE.MathUtils.degToRad(15 + (CONFIG.mapTilt - 15) * u);
+    const el = THREE.MathUtils.degToRad(CONFIG.idleTilt + (CONFIG.mapTilt - CONFIG.idleTilt) * u);
     camTarget.getWorldPosition(tmp);
     camera.position.set(tmp.x, tmp.y + d * Math.sin(el), tmp.z - d * Math.cos(el));
     camera.lookAt(tmp);
@@ -198,6 +207,63 @@ function start(box) {
     ground.receiveShadow = true;
     scene.add(ground);
 
+    // ---------- материалы тарелки и бауырсаков (под вид из Blender)
+    const cache = new Map();
+    const hsl = {};
+    function stylize(mat, mesh) {
+      if (cache.has(mat.uuid)) return cache.get(mat.uuid);
+      mat.color.getHSL(hsl);
+      const byName = /plate|dish|tarel|тарел/i.test(mesh.name + ' ' + (mat.name || ''));
+      const isPlate = byName || (hsl.s < 0.25 && hsl.l > 0.6);
+      const m = new THREE.MeshPhysicalMaterial({
+        map: mat.map || null,
+        color: isPlate ? CONFIG.plateColor : CONFIG.bauyrsakColor,
+        roughness: isPlate ? CONFIG.plateRough : CONFIG.bauyrsakRough,
+        metalness: 0,
+        clearcoat: isPlate ? 0.5 : 0.6,
+        clearcoatRoughness: 0.25,
+        side: mat.side
+      });
+      if (m.map) m.color.set(0xffffff);   // если есть текстура — цвет не искажаем
+      cache.set(mat.uuid, m);
+      return m;
+    }
+    spin.traverse((o) => {
+      if (!o.isMesh || o.name.startsWith('AST_')) return;
+      if (CONFIG.debugMaterials) console.log('mesh:', o.name, o.material.name, o.material.color && o.material.color.getHexString());
+      o.material = stylize(o.material, o);
+      // сглаживание: если модель с рёбрами (flat shading), пересчитываем нормали
+      if (o.material.flatShading) o.material.flatShading = false;
+    });
+
+    // ---------- свет: основной (с тенью), заполняющий и контровой
+    const target = new THREE.Object3D();
+    target.position.copy(c0);
+    scene.add(target);
+
+    const key = new THREE.DirectionalLight(0xfff1e0, 2.6);
+    key.position.set(c0.x - 4, c0.y + 8, c0.z - 4);
+    key.target = target;
+    key.castShadow = CONFIG.shadows;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.camera.left = -6; key.shadow.camera.right = 6;
+    key.shadow.camera.top = 6;   key.shadow.camera.bottom = -6;
+    key.shadow.camera.near = 1;  key.shadow.camera.far = 30;
+    key.shadow.bias = -0.0004;
+    key.shadow.normalBias = 0.02;
+    key.shadow.radius = 4;
+    scene.add(key);
+
+    const fill = new THREE.DirectionalLight(0xcfd8ff, 0.7);
+    fill.position.set(c0.x + 5, c0.y + 3, c0.z - 3);
+    fill.target = target;
+    scene.add(fill);
+
+    const rim = new THREE.DirectionalLight(0xa9b8ff, 1.2);
+    rim.position.set(c0.x, c0.y + 4, c0.z + 6);
+    rim.target = target;
+    scene.add(rim);
+
     if (CONFIG.shadows) {
       gltf.scene.traverse((o) => {
         if (!o.isMesh) return;
@@ -219,7 +285,7 @@ function start(box) {
 
     if (CONFIG.environment)
       scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.6;
+    scene.environmentIntensity = CONFIG.envIntensity;
 
     resize();
     updateCamera(0);
