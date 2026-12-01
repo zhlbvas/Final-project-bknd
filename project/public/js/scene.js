@@ -20,6 +20,15 @@ const CONFIG = {
 };
 
 
+// ---------- НЕОНОВЫЙ СВЕТ (падает на бауырсаки и тарелку) ----------
+// x, z — смещение от центра тарелки; y — высота; intensity — сила; pulse — глубина пульсации
+const NEON = [
+  { color: 0xff3d9a, x:  3.2, y: 2.2, z:  1.5, intensity: 38, pulse: 0.18 },   // розовый
+  { color: 0x6a5cff, x: -3.2, y: 2.0, z: -1.0, intensity: 38, pulse: 0.18 },   // фиолетовый
+  { color: 0x2f7dff, x:  0.0, y: 1.2, z: -3.4, intensity: 26, pulse: 0.12 }    // синий контровой
+];
+
+
 // ---------- ЦВЕТА (меняйте здесь) ----------
 const COLORS = {
   // бауырсаки: базовый тон и три оттенка пятен (светлый, средний, тёмный)
@@ -111,6 +120,7 @@ function start(box) {
   let actions = [], ref = null, duration = 12.5;
   let spin = null, idle = null, camTarget = null, dot = null, rings = [];
   let mapMesh = null, maskTex = null, maskCtx = null, lastMaskE = -1;
+  let neonLights = [];
   let state = 'idle', t0 = 0;                          // idle | run | done
   const clock = new THREE.Clock();
   const tmp = new THREE.Vector3();
@@ -307,6 +317,15 @@ function start(box) {
     sun.shadow.bias = -0.0005;
     scene.add(sun, sun.target);
 
+    // неоновые лампы вокруг тарелки
+    NEON.forEach((n) => {
+      const l = new THREE.PointLight(n.color, n.intensity, 0, 2);
+      l.position.set(c0.x + n.x, c0.y + n.y, c0.z + n.z);
+      l.userData = { base: n.intensity, pulse: n.pulse, phase: Math.random() * 6.28 };
+      scene.add(l);
+      neonLights.push(l);
+    });
+
     resize();
     updateCamera(0);
     setText(CONFIG.textIdle);
@@ -369,6 +388,12 @@ function start(box) {
       if (!r) return;
       const q = (ph + i * .5) % 1;
       r.material.opacity = kd > 0 ? .8 * (1 - q) : 0;
+    });
+
+    // мягкая пульсация неона
+    const te = clock.elapsedTime;
+    neonLights.forEach((l) => {
+      l.intensity = l.userData.base * (1 + l.userData.pulse * Math.sin(te * 1.6 + l.userData.phase));
     });
 
     updateCamera(u);
