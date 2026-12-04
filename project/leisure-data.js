@@ -18,7 +18,7 @@ const tastes = [
         tone: "pink"
     },
     {
-        title: "Баханди",
+        title: "Baurdaq",
         category: "Казахская кухня",
         description: "Национальные вкусы Казахстана: бешбармак, баурсаки и сытные домашние блюда.",
         glyph: "Б",
