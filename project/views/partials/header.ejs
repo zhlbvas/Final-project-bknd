@@ -36,3 +36,119 @@
         }
     });
 </script>
+
+<!-- ФОНОВАЯ МУЗЫКА (справа снизу) -->
+<div class="music-player" id="musicPlayer">
+
+    <img class="music-cover" src="/images/baiterek.jpg" alt="" onerror="this.style.display='none'">
+
+    <div class="music-info">
+        <span class="music-brand">ASTANA GUIDE</span>
+        <strong class="music-title">Қара жорға</strong>
+        <span class="music-status">
+            <i class="music-dot"></i>
+            <span id="musicStatus">Сейчас играет</span>
+        </span>
+    </div>
+
+    <button type="button" class="music-toggle" id="musicToggle" aria-label="Поставить на паузу">
+        <svg class="icon-pause" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+            <rect x="6" y="5" width="4" height="14" rx="1.2"></rect>
+            <rect x="14" y="5" width="4" height="14" rx="1.2"></rect>
+        </svg>
+        <svg class="icon-play" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+            <path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.4-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z"></path>
+        </svg>
+    </button>
+
+    <audio id="musicAudio" src="/audio/kara-zhorga.mp3" loop preload="auto"></audio>
+</div>
+
+<script>
+    // Фоновая музыка: пауза запоминается, а при переходе между
+    // страницами песня продолжается с того же места.
+    (function () {
+        var box = document.getElementById("musicPlayer");
+        if (!box) return;
+
+        var audio = document.getElementById("musicAudio");
+        var btn = document.getElementById("musicToggle");
+        var status = document.getElementById("musicStatus");
+
+        var KEY_PAUSED = "astana-music-paused";
+        var KEY_TIME = "astana-music-time";
+
+        function get(key) {
+            try { return localStorage.getItem(key); } catch (e) { return null; }
+        }
+        function set(key, value) {
+            try { localStorage.setItem(key, value); } catch (e) {}
+        }
+
+        var userPaused = get(KEY_PAUSED) === "1";
+        var savedTime = parseFloat(get(KEY_TIME)) || 0;
+
+        audio.volume = 0.35;
+
+        audio.addEventListener("loadedmetadata", function () {
+            if (savedTime > 0 && savedTime < audio.duration) {
+                audio.currentTime = savedTime;
+            }
+        }, { once: true });
+
+        // Нет файла — прячем плеер, чтобы не было «сломанной» кнопки
+        audio.addEventListener("error", function () {
+            box.hidden = true;
+        });
+
+        function render() {
+            var playing = !audio.paused;
+            box.classList.toggle("is-paused", !playing);
+            btn.setAttribute("aria-label", playing ? "Поставить на паузу" : "Включить музыку");
+            status.textContent = playing
+                ? "Сейчас играет"
+                : (userPaused ? "На паузе" : "Нажмите, чтобы включить");
+        }
+
+        audio.addEventListener("play", render);
+        audio.addEventListener("pause", render);
+
+        btn.addEventListener("click", function () {
+            if (audio.paused) {
+                userPaused = false;
+                set(KEY_PAUSED, "0");
+                audio.play().catch(function () {});
+            } else {
+                userPaused = true;
+                set(KEY_PAUSED, "1");
+                audio.pause();
+            }
+        });
+
+        // Браузеры блокируют автозапуск звука — тогда включаем
+        // музыку при первом клике или нажатии клавиши на странице.
+        if (!userPaused) {
+            audio.play().catch(function () {
+                function start(e) {
+                    if (box.contains(e.target)) return;
+                    document.removeEventListener("pointerdown", start);
+                    document.removeEventListener("keydown", start);
+                    if (!userPaused && audio.paused) {
+                        audio.play().catch(function () {});
+                    }
+                }
+                document.addEventListener("pointerdown", start);
+                document.addEventListener("keydown", start);
+                render();
+            });
+        }
+
+        function saveTime() {
+            if (audio.currentTime > 0) set(KEY_TIME, String(audio.currentTime));
+        }
+        setInterval(saveTime, 1000);
+        window.addEventListener("pagehide", saveTime);
+
+        render();
+    })();
+</script>
