@@ -1,0 +1,89 @@
+<%- include("partials/head", { title: title }) %>
+<body>
+
+    <%- include("partials/header") %>
+
+    <main class="container leisure-page">
+
+        <!-- ЗАГОЛОВОК СТРАНИЦЫ -->
+        <section class="page-intro">
+            <p class="subtitle">LEISURE · ДОСУГ</p>
+            <h1>Досуг в <span>Астане</span></h1>
+            <p class="page-intro-text">
+                Где вкусно поесть и куда сходить вечером —
+                всё самое интересное в одном месте.
+            </p>
+        </section>
+
+
+        <!-- ВКУС АСТАНЫ -->
+        <section class="leisure-section" id="taste">
+
+            <div class="section-heading">
+                <div>
+                    <p class="subtitle">ГДЕ ВКУСНО</p>
+                    <h2>Вкус Астаны</h2>
+                </div>
+                <span class="places-count"><%= tastes.length %> МЕСТА</span>
+            </div>
+
+            <div class="taste-grid">
+                <% tastes.forEach(function(item) { %>
+                    <article class="taste-card tone-<%= item.tone %>">
+
+                        <span class="taste-glyph"><%= item.glyph %></span>
+
+                        <div class="taste-body">
+                            <p class="category"><%= item.category %></p>
+                            <h3><%= item.title %></h3>
+                            <p class="card-description"><%= item.description %></p>
+                        </div>
+
+                    </article>
+                <% }); %>
+            </div>
+
+        </section>
+
+
+        <!-- АФИШИ -->
+        <section class="leisure-section" id="posters">
+
+            <div class="section-heading">
+                <div>
+                    <p class="subtitle">КУДА СХОДИТЬ</p>
+                    <h2>Афиши</h2>
+                </div>
+                <span class="places-count"><%= posters.length %> СОБЫТИЯ</span>
+            </div>
+
+            <div class="poster-grid">
+                <% posters.forEach(function(item) { %>
+                    <article class="poster-card">
+
+                        <img
+                            src="<%= item.image %>"
+                            alt="<%= item.title %>"
+                            class="poster-image"
+                            onerror="this.style.display='none'"
+                        >
+
+                        <div class="poster-body">
+                            <p class="category"><%= item.category %></p>
+                            <h3><%= item.title %></h3>
+                            <p class="card-description"><%= item.description %></p>
+                            <p class="poster-note"><%= item.note %></p>
+                        </div>
+
+                    </article>
+                <% }); %>
+            </div>
+
+        </section>
+
+    </main>
+
+    <%- include("partials/footer", { year: 2026 }) %>
+
+</body>
+</html>

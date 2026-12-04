@@ -6,6 +6,7 @@ const path = require("path");
 const db = require("./db");
 const bcrypt = require("bcrypt");
 const session = require("express-session");
+const leisure = require("./leisure-data");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -552,7 +553,19 @@ app.get("/place/:id", async (req, res) => {
 
 app.get("/about", (req, res) => {
     res.render("about", {
-        title: "О проекте"
+        title: "О нас"
+    });
+});
+
+// ==========================================
+// ДОСУГ (вкус Астаны + афиши)
+// ==========================================
+
+app.get("/leisure", (req, res) => {
+    res.render("leisure", {
+        title: "Досуг",
+        tastes: leisure.tastes,
+        posters: leisure.posters
     });
 });
 

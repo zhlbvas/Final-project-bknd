@@ -1,25 +1,191 @@
-
 <%- include("partials/head", { title: title }) %>
 <body>
 
     <%- include("partials/header") %>
 
     <main class="container about-page">
-        <h1>О проекте</h1>
 
-        <p>
-            ASTANA GUIDE — сайт-путеводитель по столице Казахстана.
-            Он помогает находить интересные достопримечательности,
-            знакомиться с их историей и планировать посещение.
-        </p>
+        <!-- ВСТУПЛЕНИЕ -->
+        <section class="page-intro">
+            <p class="subtitle">ABOUT · О НАС</p>
+            <h1>Мы показываем <span>Астану</span> с новой стороны</h1>
+            <p class="page-intro-text">
+                Astana Guide — сайт-путеводитель по столице Казахстана.
+                Он помогает находить интересные места, узнавать их историю
+                и планировать, как провести время в городе.
+            </p>
+        </section>
 
-        <p>
-            Пользователи также могут добавлять новые места
-            через специальную форму.
-        </p>
 
-        <a href="/" class="button">На главную</a>
+        <!-- ЗАЧЕМ МЫ -->
+        <section class="about-block">
+            <div class="about-block-title">
+                <p class="subtitle">ИДЕЯ ПРОЕКТА</p>
+                <h2>Зачем мы это сделали</h2>
+            </div>
+
+            <div class="about-block-text">
+                <p>
+                    Астана — молодой и очень разный город. Здесь рядом стоят
+                    футуристичные башни, большие мечети, музеи и просторные
+                    набережные. Гостю легко потеряться среди всего этого,
+                    а местные жители не всегда знают, что происходит
+                    буквально в соседнем районе.
+                </p>
+                <p>
+                    Мы собрали достопримечательности, места для отдыха
+                    и вкусной еды в одном удобном путеводителе. У каждого места
+                    есть описание, категория и рекомендуемое время
+                    посещения — чтобы заранее понять, сколько его займёт.
+                </p>
+            </div>
+        </section>
+
+
+        <!-- ЧТО НА САЙТЕ -->
+        <section class="about-block">
+            <div class="about-block-title">
+                <p class="subtitle">РАЗДЕЛЫ САЙТА</p>
+                <h2>Что вы найдёте у нас</h2>
+            </div>
+
+            <div class="feature-grid">
+
+                <a href="/" class="feature-card">
+                    <span class="feature-num">01</span>
+                    <h3>Главная</h3>
+                    <p>
+                        Каталог достопримечательностей Астаны с описаниями,
+                        фотографиями и временем посещения. А ещё —
+                        интерактивная 3D-сцена.
+                    </p>
+                    <span class="card-link">Смотреть места <span>→</span></span>
+                </a>
+
+                <a href="/leisure" class="feature-card">
+                    <span class="feature-num">02</span>
+                    <h3>Досуг</h3>
+                    <p>
+                        «Вкус Астаны» — места, где можно вкусно поесть,
+                        и «Афиши» — театры, концерты и выставки
+                        для хорошего вечера.
+                    </p>
+                    <span class="card-link">Перейти к досугу <span>→</span></span>
+                </a>
+
+                <div class="feature-card">
+                    <span class="feature-num">03</span>
+                    <h3>Для администратора</h3>
+                    <p>
+                        После входа администратор может добавлять новые
+                        места, редактировать описания и удалять устаревшие
+                        записи.
+                    </p>
+                </div>
+
+            </div>
+        </section>
+
+
+        <!-- ФАКТЫ ОБ АСТАНЕ -->
+        <section class="about-block">
+            <div class="about-block-title">
+                <p class="subtitle">ГОРОД В ФАКТАХ</p>
+                <h2>Немного об Астане</h2>
+            </div>
+
+            <div class="facts-grid">
+
+                <div class="fact">
+                    <strong>1997</strong>
+                    <span>год, когда Астана стала столицей Казахстана</span>
+                </div>
+
+                <div class="fact">
+                    <strong>97 м</strong>
+                    <span>высота Байтерека — число отсылает к году переноса столицы</span>
+                </div>
+
+                <div class="fact">
+                    <strong>2006</strong>
+                    <span>год открытия Дворца мира и согласия — знаменитой пирамиды</span>
+                </div>
+
+                <div class="fact">
+                    <strong>2010</strong>
+                    <span>год открытия Хан Шатыра — огромного шатра под прозрачной крышей</span>
+                </div>
+
+            </div>
+        </section>
+
+
+        <!-- КАК ПОЛЬЗОВАТЬСЯ -->
+        <section class="about-block">
+            <div class="about-block-title">
+                <p class="subtitle">КАК ЭТО РАБОТАЕТ</p>
+                <h2>Как пользоваться путеводителем</h2>
+            </div>
+
+            <ol class="steps">
+                <li>
+                    <strong>Выберите место.</strong>
+                    Откройте главную страницу и просмотрите карточки
+                    достопримечательностей.
+                </li>
+                <li>
+                    <strong>Узнайте подробности.</strong>
+                    Нажмите «Подробнее», чтобы прочитать описание
+                    и увидеть время посещения.
+                </li>
+                <li>
+                    <strong>Спланируйте вечер.</strong>
+                    Загляните в раздел «Досуг»: выберите, где поужинать
+                    и какое событие посетить.
+                </li>
+            </ol>
+        </section>
+
+
+        <!-- ТЕХНОЛОГИИ -->
+        <section class="about-block">
+            <div class="about-block-title">
+                <p class="subtitle">ПОД КАПОТОМ</p>
+                <h2>Как сделан сайт</h2>
+            </div>
+
+            <div class="about-block-text">
+                <p>
+                    Это учебный проект. Сервер написан на Node.js и Express,
+                    страницы собираются на шаблонизаторе EJS, а данные
+                    о местах хранятся в облачной базе MongoDB. Вход
+                    администратора защищён сессией и хешированным паролем,
+                    а 3D-сцена на главной построена на Three.js.
+                </p>
+
+                <div class="tech-tags">
+                    <span class="category">Node.js</span>
+                    <span class="category">Express</span>
+                    <span class="category">EJS</span>
+                    <span class="category">MongoDB</span>
+                    <span class="category">Three.js</span>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ПРИЗЫВ -->
+        <section class="about-cta">
+            <h2>Готовы открыть Астану?</h2>
+            <div class="hero-actions">
+                <a href="/" class="button">Смотреть места</a>
+                <a href="/leisure" class="btn btn-ghost">Досуг</a>
+            </div>
+        </section>
+
     </main>
+
+    <%- include("partials/footer", { year: 2026 }) %>
 
 </body>
 </html>
