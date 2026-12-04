@@ -61,6 +61,22 @@
         </svg>
     </button>
 
+    <button type="button" class="music-collapse" id="musicCollapse" aria-label="Скрыть плеер" title="Скрыть плеер">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 9l6 6 6-6"></path>
+        </svg>
+    </button>
+
+    <button type="button" class="music-expand" id="musicExpand" aria-label="Показать плеер" title="Показать плеер">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+            <path d="M9 18V6l11-2v12"></path>
+            <path d="M9 18V6l11-2v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path>
+            <circle cx="6.5" cy="18" r="3"></circle>
+            <circle cx="17.5" cy="16" r="3"></circle>
+        </svg>
+        <i class="music-expand-dot"></i>
+    </button>
+
     <audio id="musicAudio" src="/audio/kara-zhorga.mp3" loop preload="auto"></audio>
 </div>
 
@@ -77,6 +93,9 @@
 
         var KEY_PAUSED = "astana-music-paused";
         var KEY_TIME = "astana-music-time";
+        var KEY_HIDDEN = "astana-music-hidden";
+        var collapseBtn = document.getElementById("musicCollapse");
+        var expandBtn = document.getElementById("musicExpand");
 
         function get(key) {
             try { return localStorage.getItem(key); } catch (e) { return null; }
@@ -84,6 +103,15 @@
         function set(key, value) {
             try { localStorage.setItem(key, value); } catch (e) {}
         }
+
+        // Свернуть / развернуть плеер (музыка при этом не прерывается)
+        function setCollapsed(value) {
+            box.classList.toggle("is-collapsed", value);
+            set(KEY_HIDDEN, value ? "1" : "0");
+        }
+        setCollapsed(get(KEY_HIDDEN) === "1");
+        collapseBtn.addEventListener("click", function () { setCollapsed(true); });
+        expandBtn.addEventListener("click", function () { setCollapsed(false); });
 
         var userPaused = get(KEY_PAUSED) === "1";
         var savedTime = parseFloat(get(KEY_TIME)) || 0;

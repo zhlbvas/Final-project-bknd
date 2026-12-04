@@ -1726,6 +1726,65 @@ a.feature-card:hover {
 .music-player.is-paused .icon-pause { display: none; }
 .music-player.is-paused .icon-play  { display: block; }
 
+/* Кнопка «скрыть» в углу карточки */
+.music-player .music-collapse {
+    position: absolute;
+    top: -10px;
+    right: -6px;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    min-height: 0;
+    padding: 0;
+    color: #fff;
+    border: 1px solid rgba(167, 139, 250, 0.55);
+    border-radius: 50%;
+    background: rgba(12, 10, 24, 0.95);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    cursor: pointer;
+}
+.music-player .music-collapse:hover { background: #8b5cf6; }
+
+/* Круглая кнопка «показать», видна только в свёрнутом виде */
+.music-player .music-expand {
+    display: none;
+    position: relative;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    min-height: 0;
+    padding: 0;
+    color: #fff;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    cursor: pointer;
+}
+.music-expand-dot {
+    position: absolute;
+    top: 9px;
+    right: 9px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #a78bfa;
+    animation: music-pulse 1.6s infinite;
+}
+.music-player.is-paused .music-expand-dot { background: var(--muted); animation: none; }
+
+.music-player.is-collapsed {
+    width: auto;
+    padding: 0;
+    gap: 0;
+    border-radius: 50%;
+}
+.music-player.is-collapsed > :not(.music-expand):not(audio) { display: none; }
+.music-player.is-collapsed .music-expand { display: grid; }
+
 @media (max-width: 768px) {
     .music-player {
         right: 12px;
